@@ -15,6 +15,15 @@ document.addEventListener("DOMContentLoaded", () => {
     messageDiv.classList.remove("hidden");
   }
 
+  function sanitizeHtml(value) {
+    return String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
   // Function to render a preview of the selected activity
   function renderPreview(activityName) {
     // Hide preview if no activity is selected or activity data doesn't exist
@@ -66,6 +75,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const badgeClass = details.is_full ? "badge badge-full" : "badge badge-open";
         const badgeText = details.is_full ? "Full" : `${details.spots_left} spots`;
+        const participants = Array.isArray(details.participants) ? details.participants : [];
+        const participantsMarkup = participants.length
+          ? participants
+              .map((participant) => {
+                const safeParticipant = sanitizeHtml(participant);
+                return `
+                  <li class="participant-item">
+                    <span class="participant-email" title="${safeParticipant}">${safeParticipant}</span>
+                    <button
+                      type="button"
+                      class="participant-delete"
+                      data-activity="${encodeURIComponent(name)}"
+                      data-email="${encodeURIComponent(participant)}"
+                      aria-label="Unregister ${safeParticipant}"
+                      title="Unregister participant"
+                    >
+                      <span aria-hidden="true">x</span>
+                    </button>
+                  </li>
+                `;
+              })
+              .join("")
+          : "<li class=\"participant-empty\">No participants yet</li>";
 
         activityCard.innerHTML = `
           <div class="activity-title">
@@ -76,6 +108,12 @@ document.addEventListener("DOMContentLoaded", () => {
           <p class="activity-meta"><strong>Schedule:</strong> ${details.schedule}</p>
           <p class="activity-meta"><strong>Location:</strong> ${details.location}</p>
           <p class="activity-meta"><strong>Mentor:</strong> ${details.mentor}</p>
+          <div class="participants-block">
+            <p class="participants-title">Participants (${participants.length})</p>
+            <ul class="participants-list">
+              ${participantsMarkup}
+            </ul>
+          </div>
         `;
 
         activitiesList.appendChild(activityCard);
@@ -97,6 +135,54 @@ document.addEventListener("DOMContentLoaded", () => {
 
   activitySelect.addEventListener("change", () => {
     renderPreview(activitySelect.value);
+  });
+
+  activitiesList.addEventListener("click", async (event) => {
+    const deleteButton = event.target.closest(".participant-delete");
+    if (!deleteButton) {
+      return;
+    }
+
+    const encodedActivity = deleteButton.dataset.activity;
+    const encodedEmail = deleteButton.dataset.email;
+
+    if (!encodedActivity || !encodedEmail) {
+      showMessage("error", "Unable to remove participant due to missing details.");
+      return;
+    }
+
+    const activityName = decodeURIComponent(encodedActivity);
+    const participantEmail = decodeURIComponent(encodedEmail);
+
+    const confirmed = window.confirm(`Unregister ${participantEmail} from ${activityName}?`);
+    if (!confirmed) {
+      return;
+    }
+
+    deleteButton.disabled = true;
+
+    try {
+      const response = await fetch(
+        `/activities/${encodeURIComponent(activityName)}/participants/${encodeURIComponent(participantEmail)}`,
+        { method: "DELETE" }
+      );
+      const result = await response.json();
+
+      if (!response.ok) {
+        showMessage("error", result.detail || "Failed to unregister participant.");
+        return;
+      }
+
+      showMessage("success", result.message || "Participant unregistered.");
+      await fetchActivities();
+    } catch (error) {
+      showMessage("error", "Failed to unregister participant. Please try again.");
+      console.error("Error unregistering participant:", error);
+    } finally {
+      setTimeout(() => {
+        messageDiv.classList.add("hidden");
+      }, 5000);
+    }
   });
 
   // Handle form submission
