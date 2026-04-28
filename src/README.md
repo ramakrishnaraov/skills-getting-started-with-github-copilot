@@ -4,8 +4,9 @@ A super simple FastAPI application that allows students to view and sign up for 
 
 ## Features
 
-- View all available extracurricular activities
-- Sign up for activities
+- View all available extracurricular activities with live seat availability
+- Register students with name, email, grade level, and optional goals
+- Prevent duplicate registrations and over-capacity signups
 
 ## Getting Started
 
@@ -27,10 +28,22 @@ A super simple FastAPI application that allows students to view and sign up for 
 
 ## API Endpoints
 
-| Method | Endpoint                                                          | Description                                                         |
-| ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/activities`                                                     | Get all activities with their details and current participant count |
-| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up for an activity                                             |
+| Method | Endpoint                     | Description                                                         |
+| ------ | ---------------------------- | ------------------------------------------------------------------- |
+| GET    | `/activities`                | Get all activities with details, seat count, and full/open status  |
+| POST   | `/activities/{activity_name}/signup` | Register a student for an activity using a JSON body               |
+
+### Signup Request Body
+
+```json
+{
+   "student_name": "Alex Johnson",
+   "email": "alex@mergington.edu",
+   "grade_level": "10",
+   "goals": "Improve teamwork and confidence",
+   "guardian_consent": true
+}
+```
 
 ## Data Model
 

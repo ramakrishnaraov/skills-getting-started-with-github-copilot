@@ -3,28 +3,77 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const previewDiv = document.getElementById("activity-preview");
+
+  let activitiesData = {};
+
+  function showMessage(type, text) {
+    messageDiv.textContent = text;
+    messageDiv.className = type;
+    messageDiv.classList.remove("hidden");
+  }
+
+  // Function to render a preview of the selected activity
+  function renderPreview(activityName) {
+    // Hide preview if no activity is selected or activity data doesn't exist
+    if (!activityName || !activitiesData[activityName]) {
+      previewDiv.classList.add("hidden");
+      previewDiv.innerHTML = "";
+      return;
+    }
+
+    // Get the selected activity details
+    const selected = activitiesData[activityName];
+    
+    // Determine availability text based on whether activity is full
+    const availabilityText = selected.is_full
+      ? "No open spots"
+      : `${selected.spots_left} spots remaining`;
+
+    // Populate preview div with activity details
+    previewDiv.innerHTML = `
+      <strong>${activityName}</strong>
+      <p>${selected.description}</p>
+      <p><strong>When:</strong> ${selected.schedule}</p>
+      <p><strong>Where:</strong> ${selected.location}</p>
+      <p><strong>Mentor:</strong> ${selected.mentor}</p>
+      <p><strong>Availability:</strong> ${availabilityText}</p>
+    `;
+
+    // Show the preview div
+    previewDiv.classList.remove("hidden");
+  }
 
   // Function to fetch activities from API
   async function fetchActivities() {
     try {
       const response = await fetch("/activities");
-      const activities = await response.json();
+      if (!response.ok) {
+        throw new Error(`Failed to fetch activities: ${response.status}`);
+      }
+      activitiesData = await response.json();
 
       // Clear loading message
       activitiesList.innerHTML = "";
+      activitySelect.innerHTML = '<option value="">Select activity</option>';
 
       // Populate activities list
-      Object.entries(activities).forEach(([name, details]) => {
+      Object.entries(activitiesData).forEach(([name, details]) => {
         const activityCard = document.createElement("div");
         activityCard.className = "activity-card";
 
-        const spotsLeft = details.max_participants - details.participants.length;
+        const badgeClass = details.is_full ? "badge badge-full" : "badge badge-open";
+        const badgeText = details.is_full ? "Full" : `${details.spots_left} spots`;
 
         activityCard.innerHTML = `
-          <h4>${name}</h4>
+          <div class="activity-title">
+            <h3>${name}</h3>
+            <span class="${badgeClass}">${badgeText}</span>
+          </div>
           <p>${details.description}</p>
-          <p><strong>Schedule:</strong> ${details.schedule}</p>
-          <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
+          <p class="activity-meta"><strong>Schedule:</strong> ${details.schedule}</p>
+          <p class="activity-meta"><strong>Location:</strong> ${details.location}</p>
+          <p class="activity-meta"><strong>Mentor:</strong> ${details.mentor}</p>
         `;
 
         activitiesList.appendChild(activityCard);
@@ -32,51 +81,70 @@ document.addEventListener("DOMContentLoaded", () => {
         // Add option to select dropdown
         const option = document.createElement("option");
         option.value = name;
-        option.textContent = name;
+        option.textContent = details.is_full ? `${name} (Full)` : name;
+        option.disabled = details.is_full;
         activitySelect.appendChild(option);
       });
+
+      renderPreview(activitySelect.value);
     } catch (error) {
       activitiesList.innerHTML = "<p>Failed to load activities. Please try again later.</p>";
       console.error("Error fetching activities:", error);
     }
   }
 
+  activitySelect.addEventListener("change", () => {
+    renderPreview(activitySelect.value);
+  });
+
   // Handle form submission
   signupForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
+    const studentName = document.getElementById("student-name").value.trim();
     const email = document.getElementById("email").value;
+    const gradeLevel = document.getElementById("grade-level").value;
     const activity = document.getElementById("activity").value;
+    const goals = document.getElementById("goals").value.trim();
+    const guardianConsent = document.getElementById("guardian-consent").checked;
+
+    if (!activity) {
+      showMessage("error", "Please choose an activity before submitting.");
+      return;
+    }
 
     try {
-      const response = await fetch(
-        `/activities/${encodeURIComponent(activity)}/signup?email=${encodeURIComponent(email)}`,
-        {
-          method: "POST",
-        }
-      );
+      const response = await fetch(`/activities/${encodeURIComponent(activity)}/signup`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          student_name: studentName,
+          email,
+          grade_level: gradeLevel,
+          goals,
+          guardian_consent: guardianConsent,
+        }),
+      });
 
       const result = await response.json();
 
       if (response.ok) {
-        messageDiv.textContent = result.message;
-        messageDiv.className = "success";
+        showMessage("success", result.message);
         signupForm.reset();
+        previewDiv.classList.add("hidden");
+        await fetchActivities();
       } else {
-        messageDiv.textContent = result.detail || "An error occurred";
-        messageDiv.className = "error";
+        showMessage("error", result.detail || "An error occurred");
       }
-
-      messageDiv.classList.remove("hidden");
 
       // Hide message after 5 seconds
       setTimeout(() => {
         messageDiv.classList.add("hidden");
       }, 5000);
     } catch (error) {
-      messageDiv.textContent = "Failed to sign up. Please try again.";
-      messageDiv.className = "error";
-      messageDiv.classList.remove("hidden");
+      showMessage("error", "Failed to submit registration. Please try again.");
       console.error("Error signing up:", error);
     }
   });
