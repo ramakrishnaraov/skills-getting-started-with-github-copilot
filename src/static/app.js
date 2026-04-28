@@ -2,10 +2,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitiesList = document.getElementById("activities-list");
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
+  const submitButton = signupForm.querySelector('button[type="submit"]');
   const messageDiv = document.getElementById("message");
   const previewDiv = document.getElementById("activity-preview");
 
   let activitiesData = {};
+  let isSubmitting = false;
 
   function showMessage(type, text) {
     messageDiv.textContent = text;
@@ -101,6 +103,10 @@ document.addEventListener("DOMContentLoaded", () => {
   signupForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
+    if (isSubmitting) {
+      return;
+    }
+
     const studentName = document.getElementById("student-name").value.trim();
     const email = document.getElementById("email").value;
     const gradeLevel = document.getElementById("grade-level").value;
@@ -111,6 +117,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!activity) {
       showMessage("error", "Please choose an activity before submitting.");
       return;
+    }
+
+    isSubmitting = true;
+    if (submitButton) {
+      submitButton.disabled = true;
     }
 
     try {
@@ -146,6 +157,11 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       showMessage("error", "Failed to submit registration. Please try again.");
       console.error("Error signing up:", error);
+    } finally {
+      isSubmitting = false;
+      if (submitButton) {
+        submitButton.disabled = false;
+      }
     }
   });
 

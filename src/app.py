@@ -11,6 +11,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 import os
 from pathlib import Path
+from threading import Lock
 
 app = FastAPI(title="Mergington High School API",
               description="API for viewing and signing up for extracurricular activities")
@@ -46,6 +47,8 @@ activities = {
         "participants": ["john@mergington.edu", "olivia@mergington.edu"]
     }
 }
+
+activities_lock = Lock()
 
 
 class Registration(BaseModel):
@@ -92,14 +95,23 @@ def signup_for_activity(activity_name: str, registration: Registration):
             detail="Guardian consent is required to complete registration",
         )
 
-    if registration.email in activity["participants"]:
-        raise HTTPException(status_code=409, detail="Student is already registered")
+    normalized_email = str(registration.email).strip().lower()
 
-    if len(activity["participants"]) >= activity["max_participants"]:
-        raise HTTPException(status_code=409, detail="This activity is already full")
+    # Protect check-and-append from races under concurrent requests.
+    with activities_lock:
+        existing_emails = {
+            str(existing_email).strip().lower()
+            for existing_email in activity["participants"]
+        }
 
-    # Store participant by email for this simple in-memory model
-    activity["participants"].append(str(registration.email))
+        if normalized_email in existing_emails:
+            raise HTTPException(status_code=409, detail="Student is already registered")
+
+        if len(activity["participants"]) >= activity["max_participants"]:
+            raise HTTPException(status_code=409, detail="This activity is already full")
+
+        # Store participant by canonical email for this simple in-memory model
+        activity["participants"].append(normalized_email)
 
     remaining_spots = activity["max_participants"] - len(activity["participants"])
     return {
@@ -109,7 +121,7 @@ def signup_for_activity(activity_name: str, registration: Registration):
         ),
         "registration": {
             "student_name": registration.student_name,
-            "email": registration.email,
+            "email": normalized_email,
             "grade_level": registration.grade_level,
             "goals": registration.goals,
             "activity": activity_name,
