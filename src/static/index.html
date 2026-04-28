@@ -4,46 +4,96 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mergington High School Activities</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header>
-      <h1>Mergington High School</h1>
-      <h2>Extracurricular Activities</h2>
-    </header>
+    <div class="page-shell">
+      <header class="hero">
+        <p class="eyebrow">Mergington High School</p>
+        <h1>Register for Extracurricular Activities</h1>
+        <p>
+          Explore clubs and classes, then reserve a spot with one registration form.
+          Capacity updates in real-time.
+        </p>
+      </header>
 
-    <main>
-      <section id="activities-container">
-        <h3>Available Activities</h3>
-        <div id="activities-list">
-          <!-- Activities will be loaded here -->
-          <p>Loading activities...</p>
-        </div>
-      </section>
-
-      <section id="signup-container">
-        <h3>Sign Up for an Activity</h3>
-        <form id="signup-form">
-          <div class="form-group">
-            <label for="email">Student Email:</label>
-            <input type="email" id="email" required placeholder="your-email@mergington.edu" />
+      <main>
+        <section id="activities-container" class="panel">
+          <div class="panel-header">
+            <h2>Open Activities</h2>
+            <p>Choose one and complete your registration.</p>
           </div>
-          <div class="form-group">
-            <label for="activity">Select Activity:</label>
-            <select id="activity" required>
-              <option value="">-- Select an activity --</option>
-              <!-- Activity options will be loaded here -->
-            </select>
+          <div id="activities-list">
+            <p>Loading activities...</p>
           </div>
-          <button type="submit">Sign Up</button>
-        </form>
-        <div id="message" class="hidden"></div>
-      </section>
-    </main>
+        </section>
 
-    <footer>
-      <p>&copy; 2023 Mergington High School</p>
-    </footer>
+        <section id="signup-container" class="panel">
+          <div class="panel-header">
+            <h2>Registration Form</h2>
+            <p>All fields are required except goals.</p>
+          </div>
+          <form id="signup-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="student-name">Student Name</label>
+                <input type="text" id="student-name" required minlength="2" placeholder="Alex Johnson" />
+              </div>
+              <div class="form-group">
+                <label for="email">Student Email</label>
+                <input type="email" id="email" required placeholder="your-email@mergington.edu" />
+              </div>
+              <div class="form-group">
+                <label for="grade-level">Grade Level</label>
+                <select id="grade-level" required>
+                  <option value="">Select grade</option>
+                  <option value="9">9</option>
+                  <option value="10">10</option>
+                  <option value="11">11</option>
+                  <option value="12">12</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="activity">Activity</label>
+                <select id="activity" required>
+                  <option value="">Select activity</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="goals">Personal Goals (optional)</label>
+              <textarea
+                id="goals"
+                rows="3"
+                maxlength="300"
+                placeholder="What would you like to learn or achieve in this activity?"
+              ></textarea>
+            </div>
+
+            <label class="consent-row" for="guardian-consent">
+              <input type="checkbox" id="guardian-consent" required />
+              <span>I confirm my guardian is aware of this registration.</span>
+            </label>
+
+            <button type="submit">Complete Registration</button>
+          </form>
+
+          <aside id="activity-preview" class="preview hidden"></aside>
+          <div id="message" class="hidden"></div>
+        </section>
+      </main>
+
+      <footer>
+        <p>Build confidence beyond the classroom.</p>
+      </footer>
+    </div>
 
     <script src="app.js"></script>
   </body>
